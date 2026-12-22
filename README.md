@@ -1,5 +1,7 @@
 # Prédiction du churn d'abonnés télécom
 
+![Tests](https://github.com/DOWOU-Issa/churn-prediction-telecom/actions/workflows/tests.yml/badge.svg)
+
 Identifier à l'avance les abonnés d'un opérateur télécom susceptibles de partir, pour cibler les actions de rétention. Projet réalisé dans le cadre de la Licence IT, IA & Big Data (publié avec l'accord de l'enseignant).
 
 ## Résultats
@@ -24,7 +26,7 @@ Identifier à l'avance les abonnés d'un opérateur télécom susceptibles de pa
 ## Démarche
 
 1. **Exploration** : statistiques descriptives, distribution de la cible, boxplots bivariés. La régularité d'usage est la variable la plus discriminante.
-2. **Préparation** : valeurs manquantes (moyenne / « Inconnu »), séparation 80/20 stratifiée, `StandardScaler`.
+2. **Préparation** : valeurs manquantes (moyenne / « Inconnu »), séparation 80/20 aléatoire (graine 42), `StandardScaler`.
 3. **Régression linéaire sur REVENUE** : R² = 1, identifié comme un artefact (corrélation de 0,9999 avec ARPU_SEGMENT) et non comme une performance.
 4. **KNN** : k testé de 1 à 20, choisi sur le F1-score plutôt que l'accuracy à cause du déséquilibre.
 5. **Régression logistique** : régularisation L1 et L2 avec C de 0,001 à 100.
@@ -42,10 +44,23 @@ pip install -r requirements.txt
 jupyter notebook notebooks/churn_prediction.ipynb
 ```
 
+## Pipeline reproductible (`src/`)
+
+`src/churn_pipeline.py` reprend la démarche avec une méthode plus rigoureuse : séparation train / validation / test stratifiée, imputation et normalisation apprises sur le train seulement, hyperparamètres **et seuil de décision** choisis sur la validation, pondération des classes. Le jeu de test n'est utilisé qu'une fois.
+
+```bash
+python -m src.churn_pipeline --data data/dataset_churn.csv   # vraies données
+python -m src.churn_pipeline --demo                           # données fictives, sans fichier
+python -m pytest                                              # tests (données fictives)
+```
+
+Les chiffres du tableau ci-dessus viennent du notebook ; ce pipeline n'a pas encore été exécuté sur le fichier complet, donc aucun résultat n'en est affiché ici.
+
 ## Limites et pistes
 
 - Rappel autour de 60 % : 4 départs sur 10 ne sont pas détectés.
-- Pistes : pondération des classes ou SMOTE, ajustement du seuil de décision selon le coût d'un client perdu, modèles d'ensemble (Random Forest, Gradient Boosting) avec interprétation SHAP.
+- Dans le notebook, `k` et `C` sont choisis sur le même sous-échantillon de test que celui des résultats affichés, et les valeurs manquantes sont imputées avant la séparation : les scores sont donc légèrement optimistes. Le pipeline ci-dessous corrige ces deux points.
+- Pistes : SMOTE, ajustement du seuil selon le coût réel d'un client perdu (le pipeline optimise le F1), modèles d'ensemble (Random Forest, Gradient Boosting) avec interprétation SHAP.
 
 ## Auteur
 
